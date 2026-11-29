@@ -30,12 +30,12 @@ void main() {
     });
   });
 
-  test('fetchMyRatings requests /v7/members/{id}/ratings', () async {
+  test('fetchMyRatings requests /v8/members/{id}/ratings', () async {
     final adapter = FakeMovieLogAdapter((_) => (200, sampleRatingsJson()));
 
     final ratings = await fakeRatingService(adapter).fetchMyRatings(1);
 
-    expect(adapter.requests.single.path, '/v7/members/1/ratings');
+    expect(adapter.requests.single.path, '/v8/members/1/ratings');
     expect(ratings.map((r) => r.movieId), [13, 550]);
   });
 
@@ -66,7 +66,7 @@ void main() {
   });
 
   group('v7 쓰기 요청', () {
-    test('createRating posts to /v7/ratings and parses the result', () async {
+    test('createRating posts to /v8/ratings and parses the result', () async {
       final adapter = FakeMovieLogAdapter(
         (_) => (201, ratingResultJson(movieId: 550, score: 5, comment: '최고')),
       );
@@ -77,7 +77,7 @@ void main() {
 
       final sent = adapter.requests.single;
       expect(sent.method, 'POST');
-      expect(sent.path, '/v7/ratings');
+      expect(sent.path, '/v8/ratings');
       expect(sent.data, {'movieId': 550, 'score': 5, 'comment': '최고'});
       expect(rating.movieId, 550);
       expect(rating.score, 5);
@@ -90,7 +90,7 @@ void main() {
 
       final sent = adapter.requests.single;
       expect(sent.method, 'PATCH');
-      expect(sent.path, '/v7/ratings/3');
+      expect(sent.path, '/v8/ratings/3');
       // comment를 비워도 키를 빼지 않고 null로 보냄 (전체 교체)
       expect(sent.data, {'score': 4, 'comment': null});
     });
@@ -98,7 +98,7 @@ void main() {
     test('deleteRating accepts 200 and rejects other success codes', () async {
       final ok = FakeMovieLogAdapter((_) => (200, {}));
       await fakeRatingService(ok).deleteRating(3);
-      expect(ok.requests.single.path, '/v7/ratings/3');
+      expect(ok.requests.single.path, '/v8/ratings/3');
 
       final noContent = FakeMovieLogAdapter((_) => (204, {}));
       expect(

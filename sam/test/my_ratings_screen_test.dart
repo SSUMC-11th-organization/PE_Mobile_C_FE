@@ -179,7 +179,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final patch = server.requests.firstWhere((r) => r.method == 'PATCH');
-      expect(patch.path, '/v7/ratings/1');
+      expect(patch.path, '/v8/ratings/1');
       expect(patch.data, {'score': 5, 'comment': '최고의 영화!'});
       // 409는 서버 문구로 Dialog 안에 안내하고 입력은 그대로 둠
       expect(find.text('같은 내용으로는 수정할 수 없습니다.'), findsOneWidget);
@@ -225,7 +225,7 @@ void main() {
 
       expect(
         server.requests.singleWhere((r) => r.method == 'DELETE').path,
-        '/v7/ratings/3',
+        '/v8/ratings/3',
       );
       expect(find.textContaining('이번 로그인에서 등록한 평점이 없어요'), findsOneWidget);
       expect(find.text('평점을 삭제했어요'), findsOneWidget);

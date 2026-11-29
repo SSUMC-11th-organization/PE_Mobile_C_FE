@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import 'package:movielog/data/services/favorite_api_service.dart';
+import 'package:movielog/view_models/favorite_detail_view_model.dart';
 import 'package:movielog/data/mock_movies.dart';
 import 'package:movielog/data/models/movie.dart';
 import 'package:movielog/data/services/tmdb_movie_service.dart';
@@ -19,11 +21,35 @@ import 'helpers/fake_movielog.dart';
 import 'helpers/fake_tmdb.dart';
 
 // 실제 AppRouter의 /movies/:movieId와 같은 방식으로 Loader를 띄움
+// 실제 상세 Route처럼 영화마다 FavoriteDetailViewModel을 만들어 감쌈
+Widget _withFavorite(
+  Widget child, {
+  required int movieId,
+  required AuthViewModel auth,
+  FakeFavoriteServer? server,
+}) {
+  return ChangeNotifierProvider<FavoriteDetailViewModel>(
+    key: ValueKey(movieId),
+    // 상세 화면 initState가 load()를 한 번 부릅니다.
+    create: (_) => FavoriteDetailViewModel(
+      movieId: movieId,
+      favoriteApi: FavoriteApiService(
+        fakeDio((server ?? FakeFavoriteServer()).adapter),
+      ),
+      sessionGuard: sessionGuardFor(auth),
+      accountId: auth.member?.email ?? 'signed-out',
+    ),
+    child: child,
+  );
+}
+
 Widget _app({
   AuthViewModel? auth,
   FakeMovieLogAdapter? ratingServer,
   FakeTmdbAdapter? tmdbServer,
+  FakeFavoriteServer? favoriteServer,
 }) {
+  final authViewModel = auth ?? fakeAuthViewModel();
   final router = GoRouter(
     initialLocation: '/home',
     routes: [
@@ -37,15 +63,19 @@ Widget _app({
         builder: (context, state) {
           final id = int.parse(state.pathParameters['movieId']!);
           final extra = state.extra;
-          return MovieDetailLoader(
+          return _withFavorite(
+            MovieDetailLoader(
+              movieId: id,
+              initialMovie: extra is Movie && extra.id == id ? extra : null,
+            ),
             movieId: id,
-            initialMovie: extra is Movie && extra.id == id ? extra : null,
+            auth: authViewModel,
+            server: favoriteServer,
           );
         },
       ),
     ],
   );
-  final authViewModel = auth ?? fakeAuthViewModel();
   return MultiProvider(
     providers: [
       ChangeNotifierProvider<AuthViewModel>.value(value: authViewModel),
@@ -120,7 +150,15 @@ void main() {
           ),
           Provider<TmdbMovieService>(create: (_) => fakeTmdbService(tmdb)),
         ],
-        child: const MaterialApp(home: MovieDetailLoader(movieId: 550)),
+        child: Builder(
+          builder: (context) => MaterialApp(
+            home: _withFavorite(
+              const MovieDetailLoader(movieId: 550),
+              movieId: 550,
+              auth: context.read<AuthViewModel>(),
+            ),
+          ),
+        ),
       ),
     );
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
@@ -150,7 +188,15 @@ void main() {
             create: (_) => fakeTmdbService(FakeTmdbAdapter(statusCode: 404)),
           ),
         ],
-        child: const MaterialApp(home: MovieDetailLoader(movieId: 999)),
+        child: Builder(
+          builder: (context) => MaterialApp(
+            home: _withFavorite(
+              const MovieDetailLoader(movieId: 999),
+              movieId: 999,
+              auth: context.read<AuthViewModel>(),
+            ),
+          ),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -181,23 +227,56 @@ void main() {
     expect(find.text('4.5'), findsOneWidget);
   });
 
-  testWidgets('toggles favorite with a snackbar and icon change', (
+  testWidgets('the bookmark changes only after the server succeeds', (
     tester,
   ) async {
-    await tester.pumpWidget(_app());
+    final auth = fakeAuthViewModel();
+    await tester.runAsync(() => signIn(auth));
+    final server = FakeFavoriteServer();
+    await tester.pumpWidget(_app(auth: auth, favoriteServer: server));
     await _openDetail(tester);
 
+    // 상세 진입 때 GET /v8/favorites/{movieId}로 여부를 한 번 조회
     expect(find.byIcon(Icons.bookmark_border), findsOneWidget);
+    final checks = server.adapter.requests.where((r) => r.method == 'GET');
+    expect(checks.single.path, '/v8/favorites/${movies.first.id}');
 
-    await tester.tap(find.text('즐겨찾기'));
-    await tester.pump();
-    expect(find.text('즐겨찾기에 추가했어요'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.bookmark_border));
+    await tester.pumpAndSettle();
+    expect(find.text('즐겨찾기에 추가했습니다.'), findsOneWidget);
     expect(find.byIcon(Icons.bookmark), findsOneWidget);
+    expect(server.favoriteIds, {movies.first.id});
+    // 첫 Snackbar가 사라질 때까지 기다림
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
 
-    await tester.tap(find.text('즐겨찾기'));
-    await tester.pump();
-    expect(find.text('즐겨찾기에서 삭제했어요'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.bookmark));
+    await tester.pumpAndSettle();
+    expect(find.text('즐겨찾기에서 삭제했습니다.'), findsOneWidget);
     expect(find.byIcon(Icons.bookmark_border), findsOneWidget);
+    expect(server.favoriteIds, isEmpty);
+  });
+
+  testWidgets('a failed save keeps the previous bookmark', (tester) async {
+    final auth = fakeAuthViewModel();
+    await tester.runAsync(() => signIn(auth));
+    final server = FakeFavoriteServer()
+      ..override = (options) => options.method == 'POST'
+          ? (500, {'isSuccess': false, 'code': 'COMMON500', 'message': '오류'})
+          : null;
+    await tester.pumpWidget(_app(auth: auth, favoriteServer: server));
+    await _openDetail(tester);
+
+    await tester.tap(find.byIcon(Icons.bookmark_border));
+    await tester.pumpAndSettle();
+
+    expect(find.text('즐겨찾기 등록에 실패했습니다.'), findsOneWidget);
+    expect(find.byIcon(Icons.bookmark_border), findsOneWidget);
+    // 같은 POST를 자동으로 다시 보내지 않음
+    expect(
+      server.adapter.requests.where((r) => r.method == 'POST'),
+      hasLength(1),
+    );
   });
 
   testWidgets('asks to log in first when signed out', (tester) async {
@@ -241,7 +320,7 @@ void main() {
     // path와 body 어디에도 memberId가 없음
     final request = server.requests.single;
     expect(request.method, 'POST');
-    expect(request.path, '/v7/ratings');
+    expect(request.path, '/v8/ratings');
     expect(request.data, {
       'movieId': movies.first.id,
       'score': 4,

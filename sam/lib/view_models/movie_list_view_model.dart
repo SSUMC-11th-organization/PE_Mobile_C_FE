@@ -1,101 +1,36 @@
-// 영화 목록 화면(Discover + 장르 필터) 상태 관리
-import 'package:dio/dio.dart';
+// 영화 목록 화면의 장르 상태 (Genre API로 Chip 구성, 선택한 장르)
+//
+// 9주차부터 영화 목록은 PagedMoviesViewModel이 page 단위로 불러와요.
+// 5주차의 "30개를 한 번에 모으기(fetchUpToThirtyMovies)"는 더 보기 방식으로 대체했어요.
 import 'package:flutter/foundation.dart';
 
+import '../core/utils/safe_notify.dart';
 import '../data/models/tmdb_movie_dto.dart';
 import '../data/services/tmdb_movie_service.dart';
 
-enum MovieListLoadStatus { idle, loading, success, empty, error }
-
-class MovieListViewModel extends ChangeNotifier {
+class MovieListViewModel extends ChangeNotifier with SafeNotify {
   MovieListViewModel(this._service);
   final TmdbMovieService _service;
 
-  List<TmdbMovieDto> movies = const [];
   List<TmdbGenreDto> genres = const [];
   // null이면 '전체'
   int? selectedGenreId;
-  MovieListLoadStatus status = MovieListLoadStatus.idle;
-  String? message;
 
-  // 늦게 도착한 이전 요청의 결과는 버리기 위한 요청 번호
-  int _requestVersion = 0;
-  bool _disposed = false;
-
-  // 페이지 크기를 가정하지 않고 30개가 되거나 더 이상 페이지가 없을 때까지 요청
-  Future<List<TmdbMovieDto>> fetchUpToThirtyMovies({int? genreId}) async {
-    final byId = <int, TmdbMovieDto>{};
-    var pageNumber = 1;
-    var hasNextPage = true;
-
-    while (byId.length < 30 && hasNextPage) {
-      final page = await _service.discoverMovies(
-        page: pageNumber,
-        genreId: genreId,
-      );
-
-      // TMDB id를 key로 써서 페이지 사이 중복은 하나만 남김
-      for (final movie in page.results) {
-        byId[movie.id] = movie;
-        if (byId.length == 30) break;
-      }
-
-      hasNextPage = pageNumber < page.totalPages && page.results.isNotEmpty;
-      pageNumber++;
-    }
-
-    return byId.values.take(30).toList();
-  }
-
-  Future<void> loadInitial() async {
-    final version = ++_requestVersion;
-    status = MovieListLoadStatus.loading;
-    notifyListeners();
-
+  Future<void> loadGenres() async {
     try {
       genres = await _service.fetchGenres();
-      final discovered = await fetchUpToThirtyMovies();
-
-      if (_disposed || version != _requestVersion) return;
-      movies = discovered;
-      status = movies.isEmpty
-          ? MovieListLoadStatus.empty
-          : MovieListLoadStatus.success;
-    } on DioException {
-      if (_disposed || version != _requestVersion) return;
-      status = MovieListLoadStatus.error;
-      message = '영화를 불러오지 못했어요. 다시 시도해 주세요.';
+    } catch (_) {
+      // 장르를 못 받으면 Chip 없이 전체 목록만 보여 줘요.
+      genres = const [];
     }
-
-    if (!_disposed && version == _requestVersion) notifyListeners();
+    notifyIfAlive();
   }
 
-  Future<void> selectGenre(int? genreId) async {
+  // 선택이 바뀌었으면 true (호출한 쪽에서 목록을 page 1부터 다시 불러와요)
+  bool selectGenre(int? genreId) {
+    if (genreId == selectedGenreId) return false;
     selectedGenreId = genreId;
-    final version = ++_requestVersion;
-    status = MovieListLoadStatus.loading;
-    notifyListeners();
-
-    try {
-      final result = await fetchUpToThirtyMovies(genreId: genreId);
-      if (_disposed || version != _requestVersion) return;
-      movies = result;
-      status = result.isEmpty
-          ? MovieListLoadStatus.empty
-          : MovieListLoadStatus.success;
-    } on DioException {
-      if (_disposed || version != _requestVersion) return;
-      status = MovieListLoadStatus.error;
-      message = '해당 장르 영화를 불러오지 못했어요.';
-    }
-
-    if (!_disposed && version == _requestVersion) notifyListeners();
-  }
-
-  @override
-  void dispose() {
-    _disposed = true;
-    _requestVersion++;
-    super.dispose();
+    notifyIfAlive();
+    return true;
   }
 }

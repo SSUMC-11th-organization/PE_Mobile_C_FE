@@ -1,14 +1,24 @@
 // 영화 목록 화면 구현
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
+import '../view_models/load_phase.dart';
 import '../view_models/movie_list_view_model.dart';
+import '../view_models/paged_movies_view_model.dart';
 import '../widgets/common_app_bar.dart';
 import '../widgets/movie_grid.dart';
 import '../widgets/movie_list_status_views.dart';
+import '../widgets/movie_page_footer.dart';
+
+// 장르를 바꾸면 그 장르의 첫 page부터 다시 불러와요. '전체'는 with_genres를 보내지 않아요.
+void _selectGenre(BuildContext context, int? genreId) {
+  if (!context.read<MovieListViewModel>().selectGenre(genreId)) return;
+  context.read<PagedMoviesViewModel>().loadInitial(genreId: genreId);
+}
 
 class MovieListScreen extends StatelessWidget {
   const MovieListScreen({super.key});
@@ -20,7 +30,8 @@ class MovieListScreen extends StatelessWidget {
         title: '영화',
         actions: [
           IconButton(
-            onPressed: () {},
+            tooltip: '영화 검색',
+            onPressed: () => context.push('/movies/search'),
             icon: SvgPicture.asset(
               'assets/icons/search.svg',
               width: 24,
@@ -36,32 +47,38 @@ class MovieListScreen extends StatelessWidget {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Consumer<MovieListViewModel>(
-            builder: (context, viewModel, child) {
+          Consumer2<MovieListViewModel, PagedMoviesViewModel>(
+            builder: (context, viewModel, paged, child) {
               // 장르 목록을 받기 전(첫 로딩·장르 API 실패)에는 Chip을 숨김
               if (viewModel.genres.isEmpty) return const SizedBox.shrink();
               return Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                child: _GenreChips(viewModel: viewModel),
+                child: _GenreChips(
+                  viewModel: viewModel,
+                  // 첫 page 요청 중에는 장르를 바꾸지 못하게 Chip을 잠가요.
+                  locked: paged.phase == LoadPhase.loading,
+                ),
               );
             },
           ),
           Expanded(
-            child: Consumer<MovieListViewModel>(
-              builder: (context, viewModel, child) {
-                return switch (viewModel.status) {
-                  MovieListLoadStatus.idle ||
-                  MovieListLoadStatus.loading => const MovieListLoading(),
-                  MovieListLoadStatus.error => MovieListError(
-                    message: viewModel.message,
-                    // 장르 목록부터 실패했으면 처음부터, 아니면 선택한 장르로 다시 요청
-                    onRetry: () => viewModel.genres.isEmpty
-                        ? viewModel.loadInitial()
-                        : viewModel.selectGenre(viewModel.selectedGenreId),
+            child: Consumer<PagedMoviesViewModel>(
+              builder: (context, paged, child) {
+                return switch (paged.phase) {
+                  LoadPhase.idle ||
+                  LoadPhase.loading => const MovieListLoading(),
+                  LoadPhase.error => MovieListError(
+                    message: paged.errorMessage,
+                    onRetry: () => paged.loadInitial(
+                      genreId: context
+                          .read<MovieListViewModel>()
+                          .selectedGenreId,
+                    ),
                   ),
-                  MovieListLoadStatus.empty => const MovieListEmpty(),
-                  MovieListLoadStatus.success => MovieGrid(
-                    movies: viewModel.movies,
+                  LoadPhase.empty => const MovieListEmpty(),
+                  LoadPhase.ready => MovieGrid(
+                    movies: paged.movies,
+                    footer: MoviePageFooter(vm: paged),
                   ),
                 };
               },
@@ -74,9 +91,10 @@ class MovieListScreen extends StatelessWidget {
 }
 
 class _GenreChips extends StatelessWidget {
-  const _GenreChips({required this.viewModel});
+  const _GenreChips({required this.viewModel, required this.locked});
 
   final MovieListViewModel viewModel;
+  final bool locked;
 
   @override
   Widget build(BuildContext context) {
@@ -101,9 +119,7 @@ class _GenreChips extends StatelessWidget {
             label: name,
             selected: genreId == viewModel.selectedGenreId,
             // 요청 중에는 null을 넘겨 Chip을 비활성화 (장르 변경 불가)
-            onSelected: viewModel.status == MovieListLoadStatus.loading
-                ? null
-                : () => viewModel.selectGenre(genreId),
+            onSelected: locked ? null : () => _selectGenre(context, genreId),
           );
         },
       ),

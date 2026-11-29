@@ -6,13 +6,10 @@ import 'package:dio/dio.dart';
 import 'package:movielog/data/services/tmdb_dio.dart';
 import 'package:movielog/data/services/tmdb_logging_interceptor.dart';
 import 'package:movielog/data/services/tmdb_movie_service.dart';
-import 'package:movielog/view_models/movie_list_view_model.dart';
 
 import 'helpers/fake_tmdb.dart';
 
 void main() {
-  group('fetchUpToThirtyMovies', fetchUpToThirtyMoviesTests);
-
   test('fetchPopular requests /movie/popular and parses the page', () async {
     final adapter = FakeTmdbAdapter(body: moviePageJson(3));
 
@@ -103,42 +100,17 @@ void main() {
     expect(logs.any((log) => log.contains('secret-part')), isFalse);
     expect(logs.any((log) => log.startsWith('[TMDB 응답] 200')), isTrue);
   });
-}
 
-void fetchUpToThirtyMoviesTests() {
-  test('collects 30 unique movies across pages and stops requesting', () async {
-    // 페이지마다 20개, 2페이지 앞 5개는 1페이지와 중복
-    final adapter = FakeTmdbAdapter(
-      responder: (options) {
-        final page = options.queryParameters['page'] as int;
-        final start = page == 1 ? 1 : 16 + (page - 2) * 20;
-        return (
-          200,
-          discoverPageJson(
-            [for (var i = start; i < start + 20; i++) i],
-            page: page,
-            totalPages: 10,
-          ),
-        );
-      },
-    );
+  test('searchMovies sends the query and page to /search/movie', () async {
+    final adapter = FakeTmdbAdapter(body: moviePageJson(2));
 
-    final movies = await MovieListViewModel(fakeTmdbService(adapter))
-        .fetchUpToThirtyMovies();
+    final page = await fakeTmdbService(adapter)
+        .searchMovies(query: '별빛', page: 3);
 
-    expect(movies, hasLength(30));
-    expect(movies.map((movie) => movie.id).toSet(), hasLength(30));
-    expect(adapter.requests, hasLength(2));
-  });
-
-  test('returns what exists when there are fewer than 30 movies', () async {
-    final adapter = FakeTmdbAdapter(body: discoverPageJson([1, 2, 3]));
-
-    final movies = await MovieListViewModel(fakeTmdbService(adapter))
-        .fetchUpToThirtyMovies(genreId: 18);
-
-    expect(movies, hasLength(3));
-    expect(adapter.requests, hasLength(1));
-    expect(adapter.requests.single.queryParameters['with_genres'], 18);
+    final request = adapter.requests.single;
+    expect(request.path, '/search/movie');
+    expect(request.queryParameters['query'], '별빛');
+    expect(request.queryParameters['page'], 3);
+    expect(page.results, hasLength(2));
   });
 }

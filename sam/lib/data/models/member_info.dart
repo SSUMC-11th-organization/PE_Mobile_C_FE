@@ -1,4 +1,4 @@
-// 내 정보(GET /v7/members/me) 응답 모델 — W7 CommonResponse를 사용합니다.
+// 내 정보(GET /v8/members/me) 응답 모델 — W7 CommonResponse를 사용합니다.
 import 'common_response.dart';
 
 class MemberInfo {

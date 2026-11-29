@@ -124,7 +124,7 @@ void main() {
       await viewModel.updateRating(ratingId: 3, score: 4, comment: '좋아요');
 
       final patch = requestsOf('PATCH').single;
-      expect(patch.path, '/v7/ratings/3');
+      expect(patch.path, '/v8/ratings/3');
       expect(patch.data, {'score': 4, 'comment': '좋아요'});
       final card = viewModel.ratings.firstWhere((r) => r.ratingId == 3);
       expect(card.score, 4);
@@ -148,7 +148,7 @@ void main() {
     test('deleteRating removes the card after 200', () async {
       await viewModel.deleteRating(3);
 
-      expect(requestsOf('DELETE').single.path, '/v7/ratings/3');
+      expect(requestsOf('DELETE').single.path, '/v8/ratings/3');
       expect(viewModel.ratings.map((r) => r.ratingId), [1]);
       expect(store.ratings.map((r) => r.ratingId), [1]);
     });
