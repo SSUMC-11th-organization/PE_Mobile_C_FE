@@ -32,7 +32,7 @@ void main() {
   late _MemoryTokenStorage storage;
   late AuthViewModel auth;
 
-  // POST /v7/auth/login 응답 (테스트마다 바꿔 끼움)
+  // POST /v8/auth/login 응답 (테스트마다 바꿔 끼움)
   var login = () => (
     200,
     <String, dynamic>{

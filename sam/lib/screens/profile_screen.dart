@@ -44,6 +44,12 @@ class ProfileScreen extends StatelessWidget {
               const _ProfileStats(),
               const SizedBox(height: AppSpacing.lg),
               const _MyRatingsMenu(),
+              // '내가 등록한 평점' 행 아래에 추가
+              ListTile(
+                title: const Text('내 즐겨찾기'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/my/favorites'),
+              ),
               const SizedBox(height: AppSpacing.xl),
               const _FavoriteGenresSection(genres: _genres),
               const SizedBox(height: AppSpacing.md),

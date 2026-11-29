@@ -10,17 +10,33 @@ import '../data/models/rating_dto.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 import '../theme/app_theme.dart';
+import '../view_models/favorite_detail_view_model.dart';
 import '../view_models/movie_detail_view_model.dart';
 import '../view_models/sign_up_view_model.dart' show SubmitStatus;
 import '../widgets/common_app_bar.dart';
+import '../widgets/favorite_button.dart';
 import '../widgets/movie_poster_image.dart';
 import '../widgets/rating_dialog.dart';
 
 const _averageRating = 4.5;
 
 // MovieDetailLoader가 영화를 준비한 뒤 MovieDetailViewModel과 함께 표시합니다.
-class MovieDetailScreen extends StatelessWidget {
+class MovieDetailScreen extends StatefulWidget {
   const MovieDetailScreen({super.key});
+
+  @override
+  State<MovieDetailScreen> createState() => _MovieDetailScreenState();
+}
+
+class _MovieDetailScreenState extends State<MovieDetailScreen> {
+  // 화면이 처음 만들어질 때 서버의 즐겨찾기 여부를 한 번 조회합니다.
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<FavoriteDetailViewModel>().load();
+    });
+  }
 
   void _goBack(BuildContext context) {
     if (context.canPop()) {
@@ -85,11 +101,26 @@ class _MovieInfo extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(movie.title, style: AppTextStyles.headlineLarge),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            movie.year == null ? movie.genre : '${movie.year} • ${movie.genre}',
-            style: AppTextStyles.bodySmall,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(movie.title, style: AppTextStyles.headlineLarge),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      movie.year == null
+                          ? movie.genre
+                          : '${movie.year} • ${movie.genre}',
+                      style: AppTextStyles.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              const FavoriteButton(),
+            ],
           ),
           const SizedBox(height: AppSpacing.sm),
           Row(
@@ -176,17 +207,10 @@ class _BottomActions extends StatefulWidget {
 }
 
 class _BottomActionsState extends State<_BottomActions> {
-  bool _isFavorite = false;
-
   void _showSnackBar(String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
-  }
-
-  void _toggleFavorite() {
-    setState(() => _isFavorite = !_isFavorite);
-    _showSnackBar(_isFavorite ? '즐겨찾기에 추가했어요' : '즐겨찾기에서 삭제했어요');
   }
 
   Future<void> _openRatingDialog() async {
@@ -234,25 +258,6 @@ class _BottomActionsState extends State<_BottomActions> {
           ),
           child: Row(
             children: [
-              Expanded(
-                child: SizedBox(
-                  height: 52,
-                  child: OutlinedButton.icon(
-                    onPressed: _toggleFavorite,
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.violet,
-                      side: const BorderSide(color: AppColors.violet),
-                      shape: const StadiumBorder(),
-                    ),
-                    icon: Icon(
-                      _isFavorite ? Icons.bookmark : Icons.bookmark_border,
-                      size: 20,
-                    ),
-                    label: const Text('즐겨찾기'),
-                  ),
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: SizedBox(
                   height: 52,

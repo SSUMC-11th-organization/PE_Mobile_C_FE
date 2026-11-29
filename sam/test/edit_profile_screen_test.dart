@@ -44,13 +44,13 @@ void main() {
   late MemberApiService memberApi;
   late AuthViewModel auth;
 
-  // PATCH /v7/members/me 응답 (테스트마다 바꿔 끼움)
+  // PATCH /v8/members/me 응답 (테스트마다 바꿔 끼움)
   var patch = () => (200, _member('새닉네임'));
 
   setUp(() async {
     patch = () => (200, _member('새닉네임'));
     server = FakeMovieLogAdapter((options) {
-      if (options.path == '/v7/auth/login') {
+      if (options.path == '/v8/auth/login') {
         return (
           200,
           {

@@ -4,10 +4,13 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:movielog/data/services/auth_api_service.dart';
 import 'package:movielog/data/services/member_api_service.dart';
 import 'package:movielog/data/services/rating_api_service.dart';
 import 'package:movielog/data/services/token_storage.dart';
+import 'package:movielog/core/session/auth_session_bridge.dart';
+import 'package:movielog/core/session/session_guard.dart';
 import 'package:movielog/data/models/rating_dto.dart';
 import 'package:movielog/view_models/auth_view_model.dart';
 import 'package:movielog/view_models/session_ratings_store.dart';
@@ -124,7 +127,7 @@ class MemoryTokenStorage implements TokenStorage {
 AuthViewModel fakeAuthViewModel() {
   final dio = fakeDio(
     FakeMovieLogAdapter(
-      (options) => options.path == '/v7/auth/login'
+      (options) => options.path == '/v8/auth/login'
           ? (
               200,
               {
@@ -172,4 +175,60 @@ SessionRatingsStore seededRatingsStore(
     store.add(RatingDto.fromJson(json));
   }
   return store;
+}
+
+// 즐겨찾기 서버 흉내: GET /v8/favorites/{id}는 현재 여부, POST는 등록, DELETE는 해제
+class FakeFavoriteServer {
+  FakeFavoriteServer({Set<int>? favoriteIds}) : favoriteIds = favoriteIds ?? {};
+
+  final Set<int> favoriteIds;
+  // null이 아닌 값을 돌려주면 그 응답을 먼저 씀 (오류 시나리오용)
+  (int, Object)? Function(RequestOptions options)? override;
+
+  late final adapter = FakeMovieLogAdapter(_route);
+
+  Map<String, Object?> _ok(Object? result) => {
+    'isSuccess': true,
+    'code': 'COMMON200',
+    'message': '성공',
+    'result': result,
+  };
+
+  Map<String, Object> _favorite(int movieId) => {
+    'favoriteId': movieId + 1000,
+    'movieId': movieId,
+    'createdAt': '2026-11-25T10:00:00',
+  };
+
+  (int, Object) _route(RequestOptions options) {
+    final custom = override?.call(options);
+    if (custom != null) return custom;
+    final path = options.path;
+    if (options.method == 'GET' && path == '/v8/favorites') {
+      return (200, _ok([for (final id in favoriteIds) _favorite(id)]));
+    }
+    if (options.method == 'POST') {
+      final id = (options.data as Map)['movieId'] as int;
+      favoriteIds.add(id);
+      return (201, _ok(_favorite(id)));
+    }
+    final movieId = int.parse(path.split('/').last);
+    if (options.method == 'DELETE') {
+      favoriteIds.remove(movieId);
+      return (200, _ok(null));
+    }
+    return (200, _ok({'isFavorite': favoriteIds.contains(movieId)}));
+  }
+}
+
+// 앱의 MultiProvider와 같은 방식으로 AuthViewModel → AuthSessionBridge → SessionGuard를 연결
+SessionGuard sessionGuardFor(AuthViewModel auth) {
+  final bridge = AuthSessionBridge(
+    authSignals: auth,
+    sessionVersion: () => auth.sessionVersion,
+    verifiedEmail: () =>
+        auth.status == AuthStatus.signedIn ? auth.member?.email : null,
+  );
+  addTearDown(bridge.dispose);
+  return bridge.guard;
 }

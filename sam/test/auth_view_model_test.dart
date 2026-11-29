@@ -66,7 +66,7 @@ void main() {
     login = () => (200, _loginOk());
     me = () => (200, _meOk());
     server = FakeMovieLogAdapter(
-      (options) => options.path == '/v7/auth/login' ? login() : me(),
+      (options) => options.path == '/v8/auth/login' ? login() : me(),
     );
     storage = _MemoryTokenStorage();
     final dio = fakeDio(server);
@@ -78,7 +78,7 @@ void main() {
   });
 
   int meRequests() =>
-      server.requests.where((r) => r.path == '/v7/members/me').length;
+      server.requests.where((r) => r.path == '/v8/members/me').length;
 
   group('login', () {
     test('saves the token and becomes signedIn', () async {

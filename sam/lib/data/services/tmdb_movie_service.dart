@@ -15,6 +15,7 @@ class TmdbMovieService {
     return TmdbMoviePageDto.fromJson(response.data as Map<String, dynamic>);
   }
 
+  // Discover: 기존 메서드에 page를 받도록 수정합니다.
   Future<TmdbMoviePageDto> discoverMovies({
     required int page,
     int? genreId,
@@ -22,12 +23,10 @@ class TmdbMovieService {
     final response = await _dio.get(
       '/discover/movie',
       queryParameters: {
-        'language': 'ko-KR',
         'page': page,
-        'sort_by': 'popularity.desc',
+        'language': 'ko-KR',
         'include_adult': false,
-        'include_video': false,
-        // '전체'(genreId == null)는 with_genres를 보내지 않음
+        'sort_by': 'popularity.desc',
         if (genreId != null) 'with_genres': genreId,
       },
     );
@@ -41,6 +40,23 @@ class TmdbMovieService {
       queryParameters: {'language': 'ko-KR'},
     );
     return TmdbMovieDto.fromJson(response.data as Map<String, dynamic>);
+  }
+
+  // Search: 검색어가 비어 있으면 호출하지 않습니다(ViewModel에서 먼저 막습니다).
+  Future<TmdbMoviePageDto> searchMovies({
+    required int page,
+    required String query,
+  }) async {
+    final response = await _dio.get(
+      '/search/movie',
+      queryParameters: {
+        'query': query,
+        'page': page,
+        'language': 'ko-KR',
+        'include_adult': false,
+      },
+    );
+    return TmdbMoviePageDto.fromJson(response.data as Map<String, dynamic>);
   }
 
   Future<List<TmdbGenreDto>> fetchGenres() async {

@@ -30,6 +30,10 @@ void main() {
           builder: (_, _) => const ProfileScreen(),
           routes: [
             GoRoute(
+              path: 'favorites',
+              builder: (_, _) => const Scaffold(body: Text('내 즐겨찾기 화면')),
+            ),
+            GoRoute(
               path: 'profile/edit',
               builder: (_, _) => const Scaffold(body: Text('프로필 수정 화면')),
             ),
@@ -99,5 +103,15 @@ void main() {
     expect(auth.status, AuthStatus.signedOut);
     expect(auth.sessionExpired, isFalse);
     expect(find.text('내 정보를 불러오는 중이에요'), findsOneWidget);
+  });
+
+  // 내 정보 로딩 전후 처리는 /my/favorites Route builder가 맡아요.
+  testWidgets('내 즐겨찾기 opens /my/favorites', (tester) async {
+    await pumpProfile(tester);
+    final row = find.widgetWithText(ListTile, '내 즐겨찾기');
+
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(find.text('내 즐겨찾기 화면'), findsOneWidget);
   });
 }

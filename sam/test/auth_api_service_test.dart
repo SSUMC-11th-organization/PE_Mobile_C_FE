@@ -29,7 +29,7 @@ void main() {
 
     final sent = adapter.requests.single;
     expect(sent.method, 'POST');
-    expect(sent.path, '/v7/auth/login');
+    expect(sent.path, '/v8/auth/login');
     expect(sent.data, {'email': 'movie@example.com', 'password': 'pw1234'});
     expect(result.nickname, '무비러버');
     expect(result.accessToken, 'token-abc');

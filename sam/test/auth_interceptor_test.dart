@@ -41,7 +41,13 @@ void main() {
   String? sentAuthorization() =>
       adapter.requests.single.headers['Authorization'] as String?;
 
-  for (final path in ['/v7/members/me', '/v7/ratings', '/v7/ratings/3']) {
+  for (final path in [
+    '/v8/members/me',
+    '/v8/ratings',
+    '/v8/ratings/3',
+    '/v8/favorites',
+    '/v8/favorites/550',
+  ]) {
     test('adds the Bearer token to $path', () async {
       await dio.get(path);
 
@@ -49,14 +55,39 @@ void main() {
     });
   }
 
+  test('favorites are protected only for their own methods', () async {
+    await dio.post('/v8/favorites');
+    await dio.delete('/v8/favorites/550');
+    await dio.delete('/v8/favorites'); // 목록 경로에는 DELETE가 없음
+    await dio.get('/v8/favorites/0'); // movieId는 1 이상
+    await dio.post('/v8/movie-records');
+
+    final sent = adapter.requests
+        .map((r) => r.headers['Authorization'] as String?)
+        .toList();
+    expect(sent, [
+      'Bearer token-abc',
+      'Bearer token-abc',
+      null,
+      null,
+      'Bearer token-abc',
+    ]);
+  });
+
+  test('v7 paths are no longer protected', () async {
+    await dio.get('/v7/members/me');
+
+    expect(adapter.requests.single.headers['Authorization'], isNull);
+  });
+
   test('does not add the token to public paths', () async {
-    await dio.post('/v7/auth/login');
+    await dio.post('/v8/auth/login');
 
     expect(sentAuthorization(), isNull);
   });
 
   test('does not add the token to other hosts', () async {
-    await dio.get('https://api.themoviedb.org/v7/ratings');
+    await dio.get('https://api.themoviedb.org/v8/ratings');
 
     expect(sentAuthorization(), isNull);
   });
@@ -65,7 +96,7 @@ void main() {
     storage.token = null;
 
     await dio.get(
-      '/v7/members/me',
+      '/v8/members/me',
       options: Options(headers: {'Authorization': 'Bearer old-token'}),
     );
 
@@ -76,7 +107,7 @@ void main() {
     storage.failOnRead = true;
 
     final error = await dio
-        .get('/v7/members/me')
+        .get('/v8/members/me')
         .then<Object?>((_) => null, onError: (Object e) => e);
 
     expect(error, isA<DioException>());
