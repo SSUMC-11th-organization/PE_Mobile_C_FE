@@ -16,6 +16,7 @@ let package = Package(
     ],
     dependencies: [
         .package(name: "flutter_secure_storage_darwin", path: "../.packages/flutter_secure_storage_darwin-0.4.3"),
+        .package(name: "package_info_plus", path: "../.packages/package_info_plus-10.2.2"),
         .package(name: "shared_preferences_foundation", path: "../.packages/shared_preferences_foundation-2.6.1"),
         .package(name: "FlutterFramework", path: "../.packages/FlutterFramework")
     ],
@@ -24,6 +25,7 @@ let package = Package(
             name: "FlutterGeneratedPluginSwiftPackage",
             dependencies: [
                 .product(name: "flutter-secure-storage-darwin", package: "flutter_secure_storage_darwin"),
+                .product(name: "package-info-plus", package: "package_info_plus"),
                 .product(name: "shared-preferences-foundation", package: "shared_preferences_foundation"),
                 .product(name: "FlutterFramework", package: "FlutterFramework")
             ]

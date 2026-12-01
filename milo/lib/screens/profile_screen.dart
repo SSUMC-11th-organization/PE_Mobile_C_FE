@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:movielog/screens/about_screen.dart';
 import 'package:movielog/theme/app_colors.dart';
 import 'package:movielog/theme/app_text_styles.dart';
 import 'package:movielog/view_models/auth_view_model.dart';
@@ -29,6 +30,12 @@ class ProfileScreen extends StatelessWidget {
           color: Color(0xFF4F378A),
         ),
         actions: [
+          IconButton(
+            tooltip: '앱 정보',
+            color: AppColors.violet,
+            icon: const Icon(Icons.info_outline),
+            onPressed: () => context.push(AboutScreen.routePath),
+          ),
           IconButton(
             tooltip: '로그아웃',
             icon: const Icon(Icons.logout),
