@@ -8,7 +8,7 @@ import 'package:movielog/data/models/common_response.dart';
 import 'package:movielog/data/models/create_member_request.dart';
 import 'package:movielog/data/models/sign_up_models.dart';
 import 'package:movielog/screens/auth/sign_up_screen.dart';
-import 'package:movielog/services/sign_up_service.dart';
+import 'package:movielog/data/services/sign_up_service.dart';
 import 'package:movielog/view_models/sign_up_view_model.dart';
 
 class FakeSignUpService extends SignUpService {
@@ -84,7 +84,10 @@ void main() {
     await tester.enterText(fields.at(0), '무비러버');
     await tester.enterText(fields.at(1), 'sobo@example.com');
     await tester.enterText(fields.at(2), 'Umc1234!');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.byType(Checkbox));
+    await tester.pumpAndSettle();
     await tester.tap(find.byType(Checkbox));
     await tester.pumpAndSettle();
     expect(
@@ -96,14 +99,17 @@ void main() {
 
     final checks = find.widgetWithText(ElevatedButton, '중복 확인');
     await tester.ensureVisible(checks.at(0));
+    await tester.pumpAndSettle();
     await tester.tap(checks.at(0));
     await tester.pumpAndSettle();
     await tester.ensureVisible(checks.at(1));
+    await tester.pumpAndSettle();
     await tester.tap(checks.at(1));
     await tester.pumpAndSettle();
     final submit = find.widgetWithText(ElevatedButton, '가입하기');
     expect(tester.widget<ElevatedButton>(submit).onPressed, isNotNull);
     await tester.ensureVisible(submit);
+    await tester.pumpAndSettle();
     await tester.tap(submit);
     await tester.pumpAndSettle();
     expect(service.submissions, 1);
