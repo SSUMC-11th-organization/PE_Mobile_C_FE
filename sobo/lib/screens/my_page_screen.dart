@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../view_models/auth_view_model.dart';
+import '../theme/app_colors.dart';
+import 'about_screen.dart';
 import '../widgets/common/common_app_bar.dart';
 import '../widgets/profile/edit_profile_button.dart';
 import '../widgets/profile/favorite_genres.dart';
@@ -17,7 +19,22 @@ class MyPageScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthViewModel>();
     return Scaffold(
-      appBar: CommonAppBar(title: '내 프로필'),
+      appBar: CommonAppBar(
+        title: '내 프로필',
+        actions: [
+          IconButton(
+            tooltip: '앱 정보',
+            color: AppColors.primary,
+            icon: const Icon(Icons.info_outline),
+            onPressed: () => context.push(AboutScreen.routePath),
+          ),
+          IconButton(
+            tooltip: '로그아웃',
+            icon: const Icon(Icons.logout),
+            onPressed: () => _confirmLogout(context),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           child: Padding(
@@ -114,12 +131,6 @@ class MyPageScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 32),
                 const FavoriteGenres(),
-                const SizedBox(height: 24),
-                ListTile(
-                  leading: const Icon(Icons.logout),
-                  title: const Text('로그아웃'),
-                  onTap: () => _confirmLogout(context),
-                ),
               ],
             ),
           ),

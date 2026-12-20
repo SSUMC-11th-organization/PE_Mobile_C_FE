@@ -3,6 +3,9 @@ import 'package:provider/provider.dart';
 import 'package:flutter/material.dart';
 
 import '../screens/movie_detail_loader.dart';
+import '../screens/about_screen.dart';
+import '../data/services/app_info_service.dart';
+import '../view_models/about_view_model.dart';
 import '../data/services/sign_up_service.dart';
 import '../data/services/favorite_api_service.dart';
 import '../view_models/sign_up_view_model.dart';
@@ -217,6 +220,16 @@ class AppRouter {
                   path: '/my',
                   builder: (context, state) => const MyPageScreen(),
                   routes: [
+                    GoRoute(
+                      path: 'about',
+                      parentNavigatorKey: rootNavigatorKey,
+                      builder: (context, state) =>
+                          ChangeNotifierProvider<AboutViewModel>(
+                            create: (_) =>
+                                AboutViewModel(AppInfoService())..load(),
+                            child: const AboutScreen(),
+                          ),
+                    ),
                     GoRoute(
                       path: 'profile/edit',
                       parentNavigatorKey: AppRouter.rootNavigatorKey,

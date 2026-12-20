@@ -49,3 +49,11 @@ app.*.map.json
 
 # 개인 API 토큰
 .env
+
+# Release signing credentials
+/android/key.properties
+*.jks
+*.keystore
+*.p8
+*.mobileprovision
+*.provisionprofile

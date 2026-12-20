@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
+import 'app_text_styles.dart';
 
 abstract final class AppTheme {
   static final ThemeData light = ThemeData(
@@ -24,24 +25,16 @@ abstract final class AppTheme {
         fontWeight: FontWeight.w700,
         color: AppColors.onSurface,
       ),
-      titleLarge: TextStyle(
-        fontSize: 22,
-        height: 28 / 22,
-        fontWeight: FontWeight.w700,
-        color: AppColors.onSurface,
-      ),
+      titleLarge: AppTextStyles.titleLarge,
       bodyLarge: TextStyle(
         fontSize: 16,
         height: 24 / 16,
         fontWeight: FontWeight.w700,
         color: AppColors.onSurface,
       ),
-      bodyMedium: TextStyle(
-        fontSize: 16,
-        height: 24 / 16,
-        fontWeight: FontWeight.w400,
-        color: AppColors.onSurfaceVariant,
-      ),
+      bodyMedium: AppTextStyles.bodyMedium,
+      titleMedium: AppTextStyles.titleMedium,
+      bodySmall: AppTextStyles.bodySmall,
       labelLarge: TextStyle(
         fontSize: 12,
         height: 16 / 12,
